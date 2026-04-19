@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bibliotheca — Менеджер Библиотеки</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=IM+Fell+English:ital@0;1&family=Courier+Prime:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1a1208;--parchment:#f5ead7;--sepia:#c4a882;
+  --amber:#d4820a;--crimson:#8b1a1a;--gold:#c9a227;
+  --glow:rgba(212,130,10,0.15);--panel-w:300px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Cormorant Garamond',serif;background:var(--ink);color:var(--parchment);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:900;opacity:.6;}
+
+/* ═══ SIDE PANEL ═══ */
+.side-overlay{position:fixed;inset:0;background:rgba(5,3,1,.7);backdrop-filter:blur(3px);z-index:200;opacity:0;pointer-events:none;transition:opacity .35s;}
+.side-overlay.open{opacity:1;pointer-events:all;}
+.side-panel{position:fixed;top:0;left:0;width:var(--panel-w);height:100vh;background:linear-gradient(160deg,#1e150a,#130e07);border-right:1px solid rgba(201,162,39,.25);z-index:201;transform:translateX(-100%);transition:transform .38s cubic-bezier(.23,1,.32,1);display:flex;flex-direction:column;overflow:hidden;}
+.side-panel.open{transform:translateX(0);}
+.side-panel-head{padding:2rem 1.5rem 1.5rem;border-bottom:1px solid rgba(201,162,39,.15);}
+.side-logo{font-family:'IM Fell English',serif;font-size:1.8rem;color:var(--gold);text-shadow:0 0 30px rgba(201,162,39,.3);}
+.side-logo-sub{font-family:'Courier Prime',monospace;font-size:.6rem;letter-spacing:.3em;color:var(--sepia);text-transform:uppercase;margin-top:.25rem;}
+.side-close{position:absolute;top:1.2rem;right:1.2rem;background:none;border:none;color:var(--sepia);font-size:1.3rem;cursor:pointer;opacity:.6;transition:opacity .2s;line-height:1;}
+.side-close:hover{opacity:1;}
+
+/* NAV */
+.side-nav{flex:1;padding:1.2rem 0;overflow-y:auto;}
+.nav-section-label{font-family:'Courier Prime',monospace;font-size:.58rem;letter-spacing:.3em;color:var(--sepia);text-transform:uppercase;opacity:.5;padding:.6rem 1.5rem .3rem;}
+.nav-item{display:flex;align-items:center;gap:.85rem;padding:.75rem 1.5rem;cursor:pointer;transition:all .2s;border-left:3px solid transparent;color:var(--sepia);}
+.nav-item:hover{background:rgba(201,162,39,.06);color:var(--parchment);border-left-color:rgba(201,162,39,.3);}
+.nav-item.active{background:rgba(201,162,39,.1);color:var(--gold);border-left-color:var(--gold);}
+.nav-item .ni-icon{font-size:1rem;width:20px;text-align:center;flex-shrink:0;}
+.nav-item .ni-label{font-family:'Cormorant Garamond',serif;font-size:1rem;}
+.nav-item .ni-count{margin-left:auto;font-family:'Courier Prime',monospace;font-size:.65rem;background:rgba(201,162,39,.12);border:1px solid rgba(201,162,39,.2);color:var(--gold);padding:.12rem .45rem;}
+
+/* USER BLOCK in sidebar */
+.side-user{padding:1.2rem 1.5rem;border-top:1px solid rgba(201,162,39,.15);}
+.user-logged{display:flex;align-items:center;gap:.85rem;}
+.user-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--amber),var(--crimson));display:flex;align-items:center;justify-content:center;font-family:'IM Fell English',serif;font-size:1rem;color:var(--parchment);flex-shrink:0;}
+.user-info{flex:1;min-width:0;}
+.user-name{font-family:'Cormorant Garamond',serif;font-size:.95rem;color:var(--parchment);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{font-family:'Courier Prime',monospace;font-size:.58rem;letter-spacing:.15em;color:var(--sepia);text-transform:uppercase;}
+.user-logout{background:none;border:1px solid rgba(201,162,39,.2);color:var(--sepia);font-family:'Courier Prime',monospace;font-size:.58rem;letter-spacing:.1em;padding:.3rem .6rem;cursor:pointer;transition:all .2s;text-transform:uppercase;white-space:nowrap;}
+.user-logout:hover{border-color:var(--crimson);color:#e05252;}
+.user-login-btn{width:100%;background:rgba(201,162,39,.08);border:1px solid rgba(201,162,39,.3);color:var(--sepia);font-family:'Courier Prime',monospace;font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;padding:.7rem;cursor:pointer;transition:all .2s;}
+.user-login-btn:hover{background:rgba(201,162,39,.15);color:var(--gold);}
+
+/* ═══ HEADER ═══ */
+header{padding:1.5rem 3rem;border-bottom:1px solid rgba(201,162,39,.25);background:linear-gradient(180deg,#1a1208,rgba(26,18,8,.95));position:sticky;top:0;z-index:100;}
+.header-inner{max-width:1300px;margin:0 auto;display:flex;align-items:center;gap:1.5rem;}
+.hamburger{background:none;border:1px solid rgba(201,162,39,.25);color:var(--sepia);width:42px;height:42px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:all .25s;flex-shrink:0;}
+.hamburger:hover{border-color:var(--gold);color:var(--gold);}
+.hamburger span{display:block;width:18px;height:1.5px;background:currentColor;transition:all .3s;}
+.hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;transform:scaleX(0);}
+.hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg);}
+.header-logo{font-family:'IM Fell English',serif;font-size:2.4rem;font-weight:400;letter-spacing:.05em;color:var(--gold);text-shadow:0 0 40px rgba(201,162,39,.3);line-height:1;white-space:nowrap;}
+.header-logo span{font-size:.65rem;font-family:'Courier Prime',monospace;letter-spacing:.3em;color:var(--sepia);display:block;margin-top:.2rem;font-style:normal;}
+.header-stats{display:flex;gap:2rem;margin-left:auto;flex-wrap:wrap;}
+.stat-pill{text-align:center;}
+.stat-pill .num{font-family:'IM Fell English',serif;font-size:1.7rem;color:var(--gold);display:block;line-height:1;}
+.stat-pill .label{font-family:'Courier Prime',monospace;font-size:.6rem;letter-spacing:.2em;color:var(--sepia);text-transform:uppercase;}
+.divider-gold{width:1px;height:36px;background:linear-gradient(180deg,transparent,var(--gold),transparent);opacity:.4;}
+.header-auth{display:flex;align-items:center;gap:.8rem;flex-shrink:0;}
+.hdr-user-chip{display:flex;align-items:center;gap:.6rem;padding:.4rem .9rem;border:1px solid rgba(201,162,39,.25);cursor:pointer;transition:all .2s;}
+.hdr-user-chip:hover{border-color:var(--gold);}
+.hdr-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--amber),var(--crimson));display:flex;align-items:center;justify-content:center;font-family:'IM Fell English',serif;font-size:.8rem;color:var(--parchment);}
+.hdr-uname{font-family:'Courier Prime',monospace;font-size:.65rem;letter-spacing:.1em;color:var(--sepia);}
+.hdr-login-btn{background:none;border:1px solid rgba(201,162,39,.3);color:var(--sepia);font-family:'Courier Prime',monospace;font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;padding:.5rem 1rem;cursor:pointer;transition:all .25s;}
+.hdr-login-btn:hover{border-color:var(--gold);color:var(--gold);}
+
+/* ═══ CONTROLS ═══ */
+.controls{max-width:1300px;margin:0 auto;padding:1.5rem 3rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center;}
+.search-wrap{position:relative;flex:1;min-width:220px;}
+.search-wrap input{width:100%;background:rgba(245,234,215,.06);border:1px solid rgba(201,162,39,.3);color:var(--parchment);font-family:'Cormorant Garamond',serif;font-size:1.05rem;font-style:italic;padding:.7rem 1rem .7rem 3rem;outline:none;transition:all .3s;}
+.search-wrap input::placeholder{color:var(--sepia);opacity:.6;}
+.search-wrap input:focus{border-color:var(--gold);background:rgba(245,234,215,.09);box-shadow:0 0 20px var(--glow);}
+.search-icon{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:var(--gold);font-size:1rem;opacity:.7;}
+.filter-btn{background:rgba(245,234,215,.05);border:1px solid rgba(201,162,39,.25);color:var(--sepia);font-family:'Courier Prime',monospace;font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;padding:.7rem 1.1rem;cursor:pointer;transition:all .25s;position:relative;overflow:hidden;}
+.filter-btn::before{content:'';position:absolute;inset:0;background:var(--gold);opacity:0;transition:opacity .25s;}
+.filter-btn span{position:relative;z-index:1;}
+.filter-btn:hover,.filter-btn.active{color:var(--ink);border-color:var(--gold);}
+.filter-btn:hover::before,.filter-btn.active::before{opacity:1;}
+.btn-add{background:var(--crimson);border:1px solid rgba(139,26,26,.8);color:var(--parchment);font-family:'Courier Prime',monospace;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;padding:.7rem 1.4rem;cursor:pointer;transition:all .25s;}
+.btn-add:hover{background:#a52020;box-shadow:0 0 20px rgba(139,26,26,.4);}
+
+/* ═══ CATEGORIES ═══ */
+.categories{max-width:1300px;margin:0 auto;padding:0 3rem 1.5rem;display:flex;gap:.55rem;flex-wrap:wrap;}
+.cat-tag{display:flex;align-items:center;gap:.4rem;padding:.32rem .85rem;border:1px solid rgba(201,162,39,.2);cursor:pointer;transition:all .2s;font-family:'Courier Prime',monospace;font-size:.65rem;letter-spacing:.1em;color:var(--sepia);}
+.cat-tag .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.cat-tag:hover,.cat-tag.active{border-color:var(--gold);color:var(--parchment);background:rgba(201,162,39,.1);}
+
+/* ═══ OVERDUE ═══ */
+.overdue-banner{max-width:1300px;margin:0 auto 1.5rem;padding:0 3rem;}
+.overdue-inner{border:1px solid rgba(224,82,82,.4);background:rgba(100,20,20,.15);padding:1rem 1.5rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;}
+.overdue-inner .icon{font-size:1.5rem;}
+.overdue-inner .text{font-family:'IM Fell English',serif;font-size:1rem;color:#e08080;flex:1;}
+.total-fine{font-family:'Courier Prime',monospace;font-size:1.1rem;color:#e05252;font-weight:bold;}
+
+/* ═══ GRID ═══ */
+.grid-wrap{max-width:1300px;margin:0 auto;padding:0 3rem 4rem;}
+.section-title{font-family:'IM Fell English',serif;font-size:1rem;font-style:italic;color:var(--sepia);letter-spacing:.2em;margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem;}
+.section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(201,162,39,.3),transparent);}
+.books-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1.5rem;}
+
+/* ═══ BOOK CARD ═══ */
+.book-card{position:relative;background:linear-gradient(135deg,#231a0e,#1c1408);border:1px solid rgba(201,162,39,.15);transition:all .35s cubic-bezier(.23,1,.32,1);cursor:pointer;overflow:hidden;animation:fadeInUp .5s ease both;display:flex;flex-direction:column;}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.book-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(180deg,var(--gold),transparent);opacity:0;transition:opacity .3s;z-index:2;}
+.book-card:hover{border-color:rgba(201,162,39,.4);transform:translateY(-5px);box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 30px var(--glow);}
+.book-card:hover::before{opacity:1;}
+
+.book-cover{width:100%;aspect-ratio:2/3;position:relative;overflow:hidden;background:#120e06;flex-shrink:0;}
+.book-cover svg{width:100%;height:100%;display:block;}
+.cover-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;}
+.cover-spinner{width:26px;height:26px;border:2px solid rgba(201,162,39,.2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cover-placeholder span{font-family:'Courier Prime',monospace;font-size:.56rem;letter-spacing:.2em;color:var(--sepia);text-transform:uppercase;opacity:.7;}
+.cover-ai-badge{position:absolute;top:.4rem;right:.4rem;background:rgba(26,18,8,.88);border:1px solid rgba(201,162,39,.4);font-family:'Courier Prime',monospace;font-size:.5rem;letter-spacing:.15em;color:var(--gold);padding:.16rem .4rem;text-transform:uppercase;z-index:3;}
+.cover-review-count{position:absolute;bottom:.4rem;left:.4rem;background:rgba(26,18,8,.88);border:1px solid rgba(201,162,39,.3);font-family:'Courier Prime',monospace;font-size:.52rem;letter-spacing:.1em;color:var(--sepia);padding:.16rem .4rem;z-index:3;}
+
+.book-spine{height:5px;width:100%;flex-shrink:0;}
+.book-body{padding:1rem 1.1rem .75rem;flex:1;}
+.book-category{font-family:'Courier Prime',monospace;font-size:.58rem;letter-spacing:.25em;text-transform:uppercase;margin-bottom:.4rem;opacity:.85;}
+.book-title{font-family:'IM Fell English',serif;font-size:1.1rem;line-height:1.3;color:var(--parchment);margin-bottom:.2rem;}
+.book-author{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.88rem;color:var(--sepia);margin-bottom:.65rem;}
+.book-desc{font-family:'Cormorant Garamond',serif;font-size:.8rem;line-height:1.55;color:rgba(245,234,215,.58);margin-bottom:.65rem;font-style:italic;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.desc-loading{font-family:'Courier Prime',monospace;font-size:.58rem;color:var(--sepia);opacity:.4;letter-spacing:.1em;margin-bottom:.65rem;animation:blink 1.3s infinite;}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:.6}}
+.book-stars{display:flex;gap:2px;margin-bottom:.5rem;align-items:center;}
+.star{font-size:.85rem;color:rgba(201,162,39,.2);transition:color .15s;cursor:default;}
+.star.filled{color:var(--gold);}
+.book-review-count{font-family:'Courier Prime',monospace;font-size:.58rem;color:var(--sepia);opacity:.6;margin-left:.4rem;}
+.book-meta{display:flex;justify-content:space-between;align-items:center;padding-top:.6rem;border-top:1px solid rgba(201,162,39,.1);gap:.4rem;flex-wrap:wrap;}
+.status-badge{font-family:'Courier Prime',monospace;font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;padding:.18rem .5rem;border:1px solid;}
+.status-available{color:#7cb87c;border-color:rgba(124,184,124,.4);background:rgba(45,80,22,.3);}
+.status-borrowed{color:#d4a017;border-color:rgba(212,160,23,.4);background:rgba(100,70,0,.3);}
+.status-overdue{color:#e05252;border-color:rgba(224,82,82,.4);background:rgba(100,20,20,.3);animation:pulseRed 2s infinite;}
+@keyframes pulseRed{0%,100%{box-shadow:none}50%{box-shadow:0 0 12px rgba(224,82,82,.4)}}
+.due-date{font-family:'Courier Prime',monospace;font-size:.58rem;color:var(--sepia);opacity:.8;}
+.fine-badge{font-family:'Courier Prime',monospace;font-size:.64rem;font-weight:bold;color:#e05252;background:rgba(100,20,20,.4);padding:.15rem .38rem;border:1px solid rgba(224,82,82,.3);}
+.reader-line{font-family:'Courier Prime',monospace;font-size:.58rem;color:var(--sepia);opacity:.6;padding:0 1.1rem .35rem;font-style:italic;}
+.book-actions{padding:.4rem 1rem .85rem;display:flex;gap:.4rem;}
+.act-btn{flex:1;background:transparent;border:1px solid rgba(201,162,39,.2);color:var(--sepia);font-family:'Courier Prime',monospace;font-size:.56rem;letter-spacing:.1em;padding:.38rem;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.act-btn:hover{border-color:var(--gold);color:var(--gold);background:rgba(201,162,39,.08);}
+.act-btn.primary{border-color:var(--amber);color:var(--amber);}
+.act-btn.primary:hover{background:var(--amber);color:var(--ink);}
+.act-btn.danger{border-color:rgba(139,26,26,.5);color:#e05252;}
+.act-btn.danger:hover{background:rgba(139,26,26,.3);}
+
+/* ═══ MODALS ═══ */
+.modal-overlay{position:fixed;inset:0;background:rgba(10,7,3,.87);backdrop-filter:blur(5px);z-index:500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;padding:1rem;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:linear-gradient(135deg,#231a0e,#1c1408);border:1px solid rgba(201,162,39,.4);padding:2.5rem;width:100%;max-width:520px;box-shadow:0 40px 100px rgba(0,0,0,.8),0 0 60px var(--glow);transform:translateY(20px);transition:transform .3s;position:relative;max-height:92vh;overflow-y:auto;}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal-title{font-family:'IM Fell English',serif;font-size:1.8rem;color:var(--gold);margin-bottom:.25rem;}
+.modal-sub{font-family:'Courier Prime',monospace;font-size:.65rem;letter-spacing:.25em;color:var(--sepia);text-transform:uppercase;margin-bottom:1.8rem;}
+.form-row{margin-bottom:1.1rem;}
+.form-row label{display:block;font-family:'Courier Prime',monospace;font-size:.63rem;letter-spacing:.2em;color:var(--sepia);text-transform:uppercase;margin-bottom:.32rem;}
+.form-row input,.form-row select,.form-row textarea{width:100%;background:rgba(245,234,215,.05);border:1px solid rgba(201,162,39,.25);color:var(--parchment);font-family:'Cormorant Garamond',serif;font-size:1rem;padding:.6rem .85rem;outline:none;transition:all .25s;resize:vertical;}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:var(--gold);box-shadow:0 0 15px var(--glow);}
+.form-row select option{background:#1c1408;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.modal-actions{display:flex;gap:.8rem;margin-top:1.8rem;}
+.btn-primary{flex:2;background:var(--amber);border:none;color:var(--ink);font-family:'Courier Prime',monospace;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;padding:.82rem;cursor:pointer;font-weight:bold;transition:all .2s;}
+.btn-primary:hover{background:var(--gold);box-shadow:0 0 20px rgba(201,162,39,.3);}
+.btn-cancel{flex:1;background:transparent;border:1px solid rgba(201,162,39,.2);color:var(--sepia);font-family:'Courier Prime',monospace;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;padding:.82rem;cursor:pointer;transition:all .2s;}
+.btn-cancel:hover{border-color:var(--sepia);color:var(--parchment);}
+.close-modal{position:absolute;top:1.1rem;right:1.1rem;background:none;border:none;color:var(--sepia);font-size:1.1rem;cursor:pointer;opacity:.6;transition:opacity .2s;}
+.close-modal:hover{opacity:1;}
+.return-info{background:rgba(45,80,22,.2);border:1px solid rgba(124,184,124,.2);padding:1.1rem;margin:1rem 0;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1rem;color:#b0d4b0;line-height:1.6;}
+.fine-info{background:rgba(100,20,20,.3);border:1px solid rgba(224,82,82,.3);padding:1.1rem;margin:1rem 0;font-family:'Courier Prime',monospace;font-size:.88rem;color:#e08080;line-height:1.8;}
+.fine-info .fine-amount{font-size:1.4rem;font-weight:bold;color:#e05252;}
+
+/* AUTH MODAL */
+.auth-tabs{display:flex;gap:0;margin-bottom:2rem;border-bottom:1px solid rgba(201,162,39,.2);}
+.auth-tab{flex:1;background:none;border:none;font-family:'Courier Prime',monospace;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--sepia);padding:.75rem;cursor:pointer;transition:all .2s;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.auth-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.auth-tab:hover{color:var(--parchment);}
+.auth-error{font-family:'Courier Prime',monospace;font-size:.68rem;color:#e05252;border:1px solid rgba(224,82,82,.3);background:rgba(100,20,20,.2);padding:.7rem;margin-bottom:1rem;display:none;}
+.auth-error.show{display:block;}
+.anon-note{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.88rem;color:var(--sepia);opacity:.7;margin-top:-.5rem;margin-bottom:1rem;padding:.6rem;border-left:2px solid rgba(201,162,39,.2);}
+
+/* DETAIL MODAL */
+.detail-cover-wrap{width:100%;display:flex;justify-content:center;margin-bottom:1.5rem;background:#120e06;min-height:180px;align-items:center;}
+.detail-cover-wrap svg{max-height:280px;width:auto;max-width:100%;}
+.detail-desc-box{font-family:'Cormorant Garamond',serif;font-size:1.05rem;line-height:1.7;color:rgba(245,234,215,.8);font-style:italic;padding:1rem;border-left:2px solid rgba(201,162,39,.3);margin:1rem 0;}
+.detail-regen{background:transparent;border:1px solid rgba(201,162,39,.3);color:var(--sepia);font-family:'Courier Prime',monospace;font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;padding:.4rem .9rem;cursor:pointer;transition:all .2s;margin-top:.4rem;}
+.detail-regen:hover{border-color:var(--gold);color:var(--gold);}
+
+/* REVIEWS SECTION in detail */
+.reviews-section{margin-top:1.5rem;border-top:1px solid rgba(201,162,39,.15);padding-top:1.5rem;}
+.reviews-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.8rem;}
+.reviews-title{font-family:'IM Fell English',serif;font-size:1.2rem;color:var(--gold);}
+.reviews-avg{display:flex;align-items:center;gap:.5rem;}
+.reviews-avg .stars-row{display:flex;gap:2px;}
+.reviews-avg .avg-num{font-family:'Courier Prime',monospace;font-size:.75rem;color:var(--sepia);}
+.btn-write-review{background:transparent;border:1px solid rgba(201,162,39,.35);color:var(--sepia);font-family:'Courier Prime',monospace;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;padding:.45rem .9rem;cursor:pointer;transition:all .2s;}
+.btn-write-review:hover{border-color:var(--gold);color:var(--gold);}
+.review-list{display:flex;flex-direction:column;gap:.9rem;max-height:260px;overflow-y:auto;padding-right:.3rem;}
+.review-item{background:rgba(245,234,215,.03);border:1px solid rgba(201,162,39,.1);padding:.9rem 1rem;}
+.review-top{display:flex;align-items:center;gap:.7rem;margin-bottom:.5rem;flex-wrap:wrap;}
+.review-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'IM Fell English',serif;font-size:.85rem;color:var(--parchment);flex-shrink:0;}
+.review-alias{font-family:'Courier Prime',monospace;font-size:.7rem;letter-spacing:.1em;color:var(--sepia);}
+.review-stars{display:flex;gap:1px;margin-left:auto;}
+.review-star{font-size:.75rem;color:rgba(201,162,39,.2);}
+.review-star.f{color:var(--gold);}
+.review-date{font-family:'Courier Prime',monospace;font-size:.58rem;color:var(--sepia);opacity:.5;margin-left:.4rem;}
+.review-text{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.95rem;line-height:1.6;color:rgba(245,234,215,.75);}
+.review-delete{background:none;border:none;color:rgba(224,82,82,.4);font-size:.75rem;cursor:pointer;padding:.1rem .3rem;transition:color .2s;margin-left:auto;}
+.review-delete:hover{color:#e05252;}
+.no-reviews{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.95rem;color:var(--sepia);opacity:.5;text-align:center;padding:1.5rem;}
+
+/* WRITE REVIEW FORM */
+.review-form{background:rgba(245,234,215,.03);border:1px solid rgba(201,162,39,.2);padding:1.2rem;margin-top:1rem;}
+.review-form-title{font-family:'Courier Prime',monospace;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;color:var(--sepia);margin-bottom:1rem;}
+.star-picker{display:flex;gap:.3rem;margin-bottom:1rem;}
+.star-pick{font-size:1.4rem;color:rgba(201,162,39,.2);cursor:pointer;transition:color .15s;line-height:1;}
+.star-pick:hover,.star-pick.sel{color:var(--gold);}
+.anon-hint{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.8rem;color:var(--sepia);opacity:.6;margin-top:.5rem;}
+
+/* TOAST */
+.empty-state{text-align:center;padding:5rem 2rem;color:var(--sepia);opacity:.6;grid-column:1/-1;}
+.empty-state .icon{font-size:3rem;margin-bottom:1rem;display:block;}
+.empty-state p{font-family:'IM Fell English',serif;font-style:italic;font-size:1.1rem;}
+.toast{position:fixed;bottom:2rem;right:2rem;background:linear-gradient(135deg,#231a0e,#1c1408);border:1px solid rgba(201,162,39,.5);color:var(--parchment);font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.98rem;padding:1rem 1.5rem;box-shadow:0 10px 40px rgba(0,0,0,.5);z-index:999;transform:translateX(120%);transition:transform .4s cubic-bezier(.23,1,.32,1);max-width:310px;}
+.toast.show{transform:translateX(0);}
+.toast .toast-title{font-family:'IM Fell English',serif;font-style:normal;font-size:.85rem;letter-spacing:.1em;color:var(--gold);display:block;margin-bottom:.2rem;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:var(--ink);}::-webkit-scrollbar-thumb{background:rgba(201,162,39,.3);}
+
+@media(max-width:900px){
+  header{padding:1.2rem 1.5rem;}
+  .header-stats{gap:1.2rem;}
+  .controls,.categories,.grid-wrap,.overdue-banner{padding-left:1.5rem;padding-right:1.5rem;}
+  .header-logo{font-size:1.9rem;}
+  .books-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;}
+  .form-grid{grid-template-columns:1fr;}
+  .modal{padding:1.5rem;}
+}
+@media(max-width:540px){
+  .header-stats{display:none;}
+  .books-grid{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:380px){.books-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- SIDE PANEL OVERLAY -->
+<div class="side-overlay" id="side-overlay" onclick="closeSidePanel()"></div>
+
+<!-- SIDE PANEL -->
+<div class="side-panel" id="side-panel">
+  <div class="side-panel-head">
+    <div class="side-logo">✦ Bibliotheca</div>
+    <div class="side-logo-sub">AI Edition · MMXXV</div>
+    <button class="side-close" onclick="closeSidePanel()">✕</button>
+  </div>
+
+  <nav class="side-nav">
+    <div class="nav-section-label">Фонд</div>
+    <div class="nav-item active" id="nav-all" onclick="setFilter('all');closeSidePanel()">
+      <span class="ni-icon">📚</span><span class="ni-label">Все книги</span><span class="ni-count" id="nc-total">0</span>
+    </div>
+    <div class="nav-item" id="nav-available" onclick="setFilter('available');closeSidePanel()">
+      <span class="ni-icon">✅</span><span class="ni-label">Доступные</span><span class="ni-count" id="nc-avail">0</span>
+    </div>
+    <div class="nav-item" id="nav-borrowed" onclick="setFilter('borrowed');closeSidePanel()">
+      <span class="ni-icon">📖</span><span class="ni-label">Выданные</span><span class="ni-count" id="nc-borrow">0</span>
+    </div>
+    <div class="nav-item" id="nav-overdue" onclick="setFilter('overdue');closeSidePanel()">
+      <span class="ni-icon">⚠️</span><span class="ni-label">Просрочка</span><span class="ni-count" id="nc-overdue" style="color:#e05252">0</span>
+    </div>
+
+    <div class="nav-section-label" style="margin-top:.8rem">Категории</div>
+    <div id="side-cats"></div>
+
+    <div class="nav-section-label" style="margin-top:.8rem">Действия</div>
+    <div class="nav-item" onclick="openAddModal();closeSidePanel()">
+      <span class="ni-icon">＋</span><span class="ni-label">Добавить книгу</span>
+    </div>
+  </nav>
+
+  <div class="side-user" id="side-user-block"></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <button class="hamburger" id="hamburger" onclick="toggleSidePanel()">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="header-logo">
+      ✦ Bibliotheca
+      <span>Система управления фондом</span>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill"><span class="num" id="stat-total">0</span><span class="label">Всего книг</span></div>
+      <div class="divider-gold"></div>
+      <div class="stat-pill"><span class="num" id="stat-avail">0</span><span class="label">Доступно</span></div>
+      <div class="divider-gold"></div>
+      <div class="stat-pill"><span class="num" id="stat-borrowed">0</span><span class="label">Выдано</span></div>
+      <div class="divider-gold"></div>
+      <div class="stat-pill"><span class="num" id="stat-overdue" style="color:#e05252">0</span><span class="label">Просрочено</span></div>
+    </div>
+    <div class="header-auth" id="header-auth"></div>
+  </div>
+</header>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">⊛</span>
+    <input type="text" id="search-input" placeholder="Найти по названию, автору или жанру…" oninput="renderBooks()">
+  </div>
+  <button class="filter-btn active" id="filter-all" onclick="setFilter('all')"><span>Все</span></button>
+  <button class="filter-btn" id="filter-available" onclick="setFilter('available')"><span>Доступные</span></button>
+  <button class="filter-btn" id="filter-borrowed" onclick="setFilter('borrowed')"><span>Выданные</span></button>
+  <button class="filter-btn" id="filter-overdue" onclick="setFilter('overdue')"><span>Просрочка</span></button>
+  <button class="btn-add" onclick="openAddModal()">＋ Добавить книгу</button>
+</div>
+
+<div class="categories" id="categories-bar"></div>
+
+<div class="overdue-banner" id="overdue-banner" style="display:none">
+  <div class="overdue-inner">
+    <span class="icon">⚠</span>
+    <span class="text">Просроченные книги — <span id="overdue-count">0</span> томов требуют внимания</span>
+    <span class="total-fine" id="total-fine-display">Штраф: 0 ₽</span>
+  </div>
+</div>
+
+<div class="grid-wrap">
+  <div class="section-title" id="section-label">Книжный фонд</div>
+  <div class="books-grid" id="books-grid"></div>
+</div>
+
+<!-- ══ MODALS ══ -->
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal" style="max-width:420px">
+    <button class="close-modal" onclick="closeModal('auth-modal')">✕</button>
+    <div class="modal-title">Вход в архив</div>
+    <div class="modal-sub">Для анонимных отзывов</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Войти</button>
+      <button class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Регистрация</button>
+    </div>
+    <div class="auth-error" id="auth-error"></div>
+    <!-- LOGIN -->
+    <div id="auth-login-form">
+      <div class="form-row"><label>Псевдоним</label><input type="text" id="l-alias" placeholder="Анонимный читатель" autocomplete="username"></div>
+      <div class="form-row"><label>Пароль</label><input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password"></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal('auth-modal')">Отмена</button>
+        <button class="btn-primary" onclick="doLogin()">Войти в архив</button>
+      </div>
+    </div>
+    <!-- REGISTER -->
+    <div id="auth-reg-form" style="display:none">
+      <div class="anon-note">Ваш псевдоним будет виден другим читателям. Настоящее имя не требуется — архив хранит тайны.</div>
+      <div class="form-row"><label>Псевдоним</label><input type="text" id="r-alias" placeholder="Тень читального зала" autocomplete="username"></div>
+      <div class="form-row"><label>Пароль</label><input type="password" id="r-pass" placeholder="Минимум 4 символа" autocomplete="new-password"></div>
+      <div class="form-row"><label>Повтор пароля</label><input type="password" id="r-pass2" placeholder="••••••••" autocomplete="new-password"></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal('auth-modal')">Отмена</button>
+        <button class="btn-primary" onclick="doRegister()">Создать архивный аккаунт</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <button class="close-modal" onclick="closeModal('add-modal')">✕</button>
+    <div class="modal-title" id="modal-title-text">Новый том</div>
+    <div class="modal-sub">AI создаст обложку и аннотацию</div>
+    <div class="form-grid">
+      <div class="form-row" style="grid-column:1/-1"><label>Название</label><input type="text" id="f-title" placeholder="Мастер и Маргарита"></div>
+      <div class="form-row" style="grid-column:1/-1"><label>Автор</label><input type="text" id="f-author" placeholder="Михаил Булгаков"></div>
+      <div class="form-row"><label>Категория</label>
+        <select id="f-category">
+          <option>Классика</option><option>Фантастика</option><option>Детектив</option>
+          <option>История</option><option>Философия</option><option>Поэзия</option>
+          <option>Наука</option><option>Мистика</option><option>Биография</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Год</label><input type="number" id="f-year" placeholder="1967" min="1000" max="2099"></div>
+      <div class="form-row" style="grid-column:1/-1"><label>Читатель (если выдана)</label><input type="text" id="f-reader" placeholder="Оставьте пустым если доступна"></div>
+      <div class="form-row" style="grid-column:1/-1"><label>Срок возврата</label><input type="date" id="f-duedate"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('add-modal')">Отмена</button>
+      <button class="btn-primary" onclick="saveBook()">✦ Сохранить и создать обложку</button>
+    </div>
+  </div>
+</div>
+
+<!-- RETURN MODAL -->
+<div class="modal-overlay" id="return-modal">
+  <div class="modal">
+    <button class="close-modal" onclick="closeModal('return-modal')">✕</button>
+    <div class="modal-title">Возврат книги</div>
+    <div class="modal-sub">Оформление возврата</div>
+    <div id="return-book-info" class="return-info"></div>
+    <div id="fine-details" class="fine-info" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('return-modal')">Отмена</button>
+      <button class="btn-primary" onclick="confirmReturn()">Подтвердить возврат</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal" style="max-width:520px">
+    <button class="close-modal" onclick="closeModal('detail-modal')">✕</button>
+    <div id="d-cover" class="detail-cover-wrap"></div>
+    <div class="modal-title" id="d-title"></div>
+    <div class="modal-sub" id="d-meta"></div>
+    <div id="d-desc"></div>
+    <button class="detail-regen" id="d-regen">↺ Перегенерировать обложку</button>
+    <div class="modal-actions" style="margin-top:1.2rem">
+      <button class="btn-cancel" onclick="closeModal('detail-modal')">Закрыть</button>
+      <button class="btn-primary" id="d-action"></button>
+    </div>
+    <!-- REVIEWS -->
+    <div class="reviews-section">
+      <div class="reviews-header">
+        <div class="reviews-title">Отзывы читателей</div>
+        <div class="reviews-avg" id="d-avg-stars"></div>
+        <button class="btn-write-review" id="d-write-btn" onclick="toggleReviewForm()">✍ Написать отзыв</button>
+      </div>
+      <div id="review-form-wrap" style="display:none">
+        <div class="review-form">
+          <div class="review-form-title">Ваш отзыв (анонимно)</div>
+          <div class="star-picker" id="star-picker">
+            <span class="star-pick" data-v="1" onclick="setReviewStar(1)">★</span>
+            <span class="star-pick" data-v="2" onclick="setReviewStar(2)">★</span>
+            <span class="star-pick" data-v="3" onclick="setReviewStar(3)">★</span>
+            <span class="star-pick" data-v="4" onclick="setReviewStar(4)">★</span>
+            <span class="star-pick" data-v="5" onclick="setReviewStar(5)">★</span>
+          </div>
+          <div class="form-row"><textarea id="rv-text" rows="3" placeholder="Поделитесь впечатлениями…"></textarea></div>
+          <div class="anon-hint" id="rv-alias-hint"></div>
+          <div style="display:flex;gap:.6rem;margin-top:.8rem">
+            <button class="btn-cancel" style="flex:1;padding:.6rem" onclick="toggleReviewForm()">Отмена</button>
+            <button class="btn-primary" style="flex:2;padding:.6rem" onclick="submitReview()">Опубликовать</button>
+          </div>
+        </div>
+      </div>
+      <div class="review-list" id="review-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="toast-title" id="toast-title"></span><span id="toast-msg"></span></div>
+
+<script>
+/* ══════════════════════════════════════
+   CONFIG
+══════════════════════════════════════ */
+const FINE_PER_DAY=15, BORROW_DAYS=14;
+
+const CATEGORIES={
+  'Классика':  {color:'#c9a227',spine:'linear-gradient(90deg,#8b6914,#c9a227,#8b6914)'},
+  'Фантастика':{color:'#5b9bd5',spine:'linear-gradient(90deg,#1a4a8a,#5b9bd5,#1a4a8a)'},
+  'Детектив':  {color:'#8b8b8b',spine:'linear-gradient(90deg,#3a3a3a,#8b8b8b,#3a3a3a)'},
+  'История':   {color:'#c47c2b',spine:'linear-gradient(90deg,#7a3d10,#c47c2b,#7a3d10)'},
+  'Философия': {color:'#9b7bb8',spine:'linear-gradient(90deg,#4a2a6b,#9b7bb8,#4a2a6b)'},
+  'Поэзия':    {color:'#d4727c',spine:'linear-gradient(90deg,#8b2a35,#d4727c,#8b2a35)'},
+  'Наука':     {color:'#5bb88b',spine:'linear-gradient(90deg,#1a6a45,#5bb88b,#1a6a45)'},
+  'Мистика':   {color:'#a07bb8',spine:'linear-gradient(90deg,#3a1a5b,#a07bb8,#3a1a5b)'},
+  'Биография': {color:'#b8956a',spine:'linear-gradient(90deg,#6b4520,#b8956a,#6b4520)'},
+};
+
+const CAT_ICONS={'Классика':'📜','Фантастика':'🚀','Детектив':'🔍','История':'⚔️','Философия':'🦉','Поэзия':'🌿','Наука':'🔬','Мистика':'🌙','Биография':'👤'};
+const AVATAR_COLORS=['#8b6914','#4a2a6b','#7a3d10','#1a4a8a','#8b2a35','#1a6a45','#3a1a5b','#6b4520'];
+
+let books=[
+  {id:1,title:'Мастер и Маргарита',author:'Михаил Булгаков',category:'Классика',year:1967,status:'available',reader:null,dueDate:null,cover:null,desc:null},
+  {id:2,title:'Преступление и наказание',author:'Фёдор Достоевский',category:'Классика',year:1866,status:'borrowed',reader:'Анна Воронова',dueDate:daysFromNow(5),cover:null,desc:null},
+  {id:3,title:'Дюна',author:'Фрэнк Герберт',category:'Фантастика',year:1965,status:'borrowed',reader:'Иван Петров',dueDate:daysFromNow(-3),cover:null,desc:null},
+  {id:4,title:'Собака Баскервилей',author:'Артур Конан Дойл',category:'Детектив',year:1902,status:'available',reader:null,dueDate:null,cover:null,desc:null},
+  {id:5,title:'Война и мир',author:'Лев Толстой',category:'История',year:1869,status:'borrowed',reader:'Мария Иванова',dueDate:daysFromNow(-8),cover:null,desc:null},
+  {id:6,title:'Братья Карамазовы',author:'Фёдор Достоевский',category:'Философия',year:1880,status:'available',reader:null,dueDate:null,cover:null,desc:null},
+  {id:7,title:'Евгений Онегин',author:'Александр Пушкин',category:'Поэзия',year:1833,status:'available',reader:null,dueDate:null,cover:null,desc:null},
+  {id:8,title:'Краткая история времени',author:'Стивен Хокинг',category:'Наука',year:1988,status:'borrowed',reader:'Дмитрий Сидоров',dueDate:daysFromNow(2),cover:null,desc:null},
+  {id:9,title:'Граф Монте-Кристо',author:'Александр Дюма',category:'Классика',year:1844,status:'available',reader:null,dueDate:null,cover:null,desc:null},
+  {id:10,title:'Незнакомка',author:'Эрик Шмитт',category:'Мистика',year:2001,status:'borrowed',reader:'Елена Новикова',dueDate:daysFromNow(-1),cover:null,desc:null},
+  {id:11,title:'Автостопом по галактике',author:'Дуглас Адамс',category:'Фантастика',year:1979,status:'available',reader:null,dueDate:null,cover:null,desc:null},
+  {id:12,title:'Леонардо да Винчи',author:'Уолтер Айзексон',category:'Биография',year:2017,status:'available',reader:null,dueDate:null,cover:null,desc:null},
+];
+let nextId=13;
+let currentFilter='all', currentCategory='all';
+let editingId=null, returningId=null, detailId=null;
+let reviewStar=0, reviewFormOpen=false;
+
+/* ══════════════════════════════════════
+   BACKEND — persistent storage
+   Key schema:
+     users:{alias}  → {alias, passHash, createdAt}
+     reviews:bk{id} → [{id, bookId, alias, rating, text, date}]
+══════════════════════════════════════ */
+let currentUser=null; // {alias}
+
+// simple hash (djb2)
+function hashPass(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h)+s.charCodeAt(i)|0;return h.toString(36);}
+
+async function dbGet(key){
+  try{const r=await window.storage.get(key,true);return r?JSON.parse(r.value):null;}catch{return null;}
+}
+async function dbSet(key,val){
+  try{await window.storage.set(key,JSON.stringify(val),true);}catch(e){console.warn('storage set',e);}
+}
+
+/* ── AUTH ── */
+async function doRegister(){
+  const alias=document.getElementById('r-alias').value.trim();
+  const pass=document.getElementById('r-pass').value;
+  const pass2=document.getElementById('r-pass2').value;
+  const err=document.getElementById('auth-error');
+  err.className='auth-error';
+
+  if(!alias){return showAuthError('Введите псевдоним');}
+  if(alias.length<2){return showAuthError('Псевдоним слишком короткий');}
+  if(pass.length<4){return showAuthError('Пароль минимум 4 символа');}
+  if(pass!==pass2){return showAuthError('Пароли не совпадают');}
+
+  const existing=await dbGet('users:'+alias.toLowerCase());
+  if(existing){return showAuthError('Этот псевдоним уже занят');}
+
+  const user={alias,passHash:hashPass(pass),createdAt:new Date().toISOString()};
+  await dbSet('users:'+alias.toLowerCase(),user);
+  currentUser={alias};
+  renderAuthUI();
+  closeModal('auth-modal');
+  showToast('Добро пожаловать','Аккаунт «'+alias+'» создан');
+}
+
+async function doLogin(){
+  const alias=document.getElementById('l-alias').value.trim();
+  const pass=document.getElementById('l-pass').value;
+  if(!alias||!pass){return showAuthError('Заполните все поля');}
+
+  const user=await dbGet('users:'+alias.toLowerCase());
+  if(!user){return showAuthError('Псевдоним не найден');}
+  if(user.passHash!==hashPass(pass)){return showAuthError('Неверный пароль');}
+
+  currentUser={alias:user.alias};
+  renderAuthUI();
+  closeModal('auth-modal');
+  showToast('Добро пожаловать',user.alias+' вошёл в архив');
+}
+
+function doLogout(){
+  currentUser=null;
+  renderAuthUI();
+  showToast('До свидания','Выход из архива');
+}
+
+function showAuthError(msg){
+  const el=document.getElementById('auth-error');
+  el.textContent=msg;el.className='auth-error show';
+}
+
+function switchAuthTab(tab){
+  document.getElementById('auth-login-form').style.display=tab==='login'?'block':'none';
+  document.getElementById('auth-reg-form').style.display=tab==='register'?'block':'none';
+  document.getElementById('tab-login').className='auth-tab'+(tab==='login'?' active':'');
+  document.getElementById('tab-register').className='auth-tab'+(tab==='register'?' active':'');
+  document.getElementById('auth-error').className='auth-error';
+}
+
+function renderAuthUI(){
+  const hdrAuth=document.getElementById('header-auth');
+  const sideUser=document.getElementById('side-user-block');
+  if(currentUser){
+    const initials=currentUser.alias.slice(0,2).toUpperCase();
+    const col=AVATAR_COLORS[currentUser.alias.charCodeAt(0)%AVATAR_COLORS.length];
+    hdrAuth.innerHTML=`<div class="hdr-user-chip" onclick="openSidePanel()">
+      <div class="hdr-avatar" style="background:${col}">${initials}</div>
+      <span class="hdr-uname">${esc(currentUser.alias)}</span>
+    </div>`;
+    sideUser.innerHTML=`<div class="user-logged">
+      <div class="user-avatar" style="background:${col}">${initials}</div>
+      <div class="user-info"><div class="user-name">${esc(currentUser.alias)}</div><div class="user-role">Читатель архива</div></div>
+      <button class="user-logout" onclick="doLogout()">Выход</button>
+    </div>`;
+  } else {
+    hdrAuth.innerHTML=`<button class="hdr-login-btn" onclick="openAuthModal()">Войти</button>`;
+    sideUser.innerHTML=`<button class="user-login-btn" onclick="openAuthModal();closeSidePanel()">⚿ Войти для отзывов</button>`;
+  }
+}
+
+function openAuthModal(){
+  switchAuthTab('login');
+  ['l-alias','l-pass','r-alias','r-pass','r-pass2'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('auth-error').className='auth-error';
+  document.getElementById('auth-modal').classList.add('open');
+}
+
+/* ══════════════════════════════════════
+   REVIEWS BACKEND
+══════════════════════════════════════ */
+async function getReviews(bookId){
+  return (await dbGet('reviews:bk'+bookId)) || [];
+}
+async function saveReviews(bookId,arr){
+  await dbSet('reviews:bk'+bookId,arr);
+}
+async function addReview(bookId,{alias,rating,text}){
+  const reviews=await getReviews(bookId);
+  const rv={id:Date.now(),bookId,alias,rating,text,date:new Date().toISOString()};
+  reviews.unshift(rv);
+  await saveReviews(bookId,reviews);
+  return rv;
+}
+async function deleteReview(bookId,rvId){
+  let reviews=await getReviews(bookId);
+  reviews=reviews.filter(r=>r.id!==rvId);
+  await saveReviews(bookId,reviews);
+}
+
+function avgRating(reviews){
+  if(!reviews.length)return 0;
+  return reviews.reduce((s,r)=>s+r.rating,0)/reviews.length;
+}
+
+function renderStars(n,total=5,size='.85rem'){
+  return Array.from({length:total},(_,i)=>
+    `<span class="star${i<Math.round(n)?' filled':''}" style="font-size:${size}">★</span>`
+  ).join('');
+}
+
+/* ══════════════════════════════════════
+   REVIEW UI in detail modal
+══════════════════════════════════════ */
+function setReviewStar(v){
+  reviewStar=v;
+  document.querySelectorAll('.star-pick').forEach(el=>{
+    el.classList.toggle('sel',parseInt(el.dataset.v)<=v);
+  });
+}
+
+function toggleReviewForm(){
+  reviewFormOpen=!reviewFormOpen;
+  document.getElementById('review-form-wrap').style.display=reviewFormOpen?'block':'none';
+  if(reviewFormOpen){
+    setReviewStar(0);
+    document.getElementById('rv-text').value='';
+    const hint=document.getElementById('rv-alias-hint');
+    if(currentUser){hint.textContent='Отзыв будет опубликован под псевдонимом «'+currentUser.alias+'»';}
+    else{hint.textContent='Войдите, чтобы подписать отзыв своим псевдонимом.';}
+  }
+}
+
+async function submitReview(){
+  if(!currentUser){openAuthModal();return;}
+  if(!reviewStar){showToast('Ошибка','Выберите оценку',true);return;}
+  const text=document.getElementById('rv-text').value.trim();
+  if(!text){showToast('Ошибка','Напишите текст отзыва',true);return;}
+  await addReview(detailId,{alias:currentUser.alias,rating:reviewStar,text});
+  document.getElementById('rv-text').value='';
+  setReviewStar(0);
+  reviewFormOpen=false;
+  document.getElementById('review-form-wrap').style.display='none';
+  await renderReviews(detailId);
+  showToast('Отзыв опубликован','Спасибо за отзыв!');
+  renderBooks(); // refresh card star counts
+}
+
+async function renderReviews(bookId){
+  const reviews=await getReviews(bookId);
+  const avg=avgRating(reviews);
+
+  // avg stars
+  const avgEl=document.getElementById('d-avg-stars');
+  if(reviews.length){
+    avgEl.innerHTML=`<div class="stars-row">${renderStars(avg,5,'.8rem')}</div><span class="avg-num">${avg.toFixed(1)} (${reviews.length})</span>`;
+  } else {avgEl.innerHTML='';}
+
+  // write btn
+  const wb=document.getElementById('d-write-btn');
+  wb.style.display=currentUser?'block':'block'; // always show, login prompt inside
+
+  const list=document.getElementById('review-list');
+  if(!reviews.length){list.innerHTML='<div class="no-reviews">Отзывов пока нет — будьте первым читателем</div>';return;}
+
+  list.innerHTML=reviews.map(rv=>{
+    const initials=rv.alias.slice(0,2).toUpperCase();
+    const col=AVATAR_COLORS[rv.alias.charCodeAt(0)%AVATAR_COLORS.length];
+    const d=new Date(rv.date);
+    const dateStr=d.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});
+    const canDel=currentUser&&currentUser.alias===rv.alias;
+    return `<div class="review-item">
+      <div class="review-top">
+        <div class="review-avatar" style="background:${col}">${initials}</div>
+        <span class="review-alias">@${esc(rv.alias)}</span>
+        <div class="review-stars">${Array.from({length:5},(_,i)=>`<span class="review-star${i<rv.rating?' f':''}">★</span>`).join('')}</div>
+        <span class="review-date">${dateStr}</span>
+        ${canDel?`<button class="review-delete" onclick="deleteRv(${rv.bookId},${rv.id})" title="Удалить">✕</button>`:''}
+      </div>
+      <div class="review-text">${esc(rv.text)}</div>
+    </div>`;
+  }).join('');
+}
+
+async function deleteRv(bookId,rvId){
+  await deleteReview(bookId,rvId);
+  await renderReviews(bookId);
+  renderBooks();
+  showToast('Удалено','Ваш отзыв удалён');
+}
+
+/* cache for card star display */
+const reviewCache={};
+async function loadReviewStars(bookId){
+  if(reviewCache[bookId]!==undefined)return reviewCache[bookId];
+  const reviews=await getReviews(bookId);
+  reviewCache[bookId]={avg:avgRating(reviews),count:reviews.length};
+  return reviewCache[bookId];
+}
+
+/* ══════════════════════════════════════
+   AI API
+══════════════════════════════════════ */
+async function callAI(book){
+  const accentColor=(CATEGORIES[book.category]||CATEGORIES['Классика']).color;
+  const prompt=`You are a master book cover artist. Create a gorgeous SVG poster + Russian description.
+
+Book: "${book.title}" by ${book.author}
+Genre: ${book.category}, Year: ${book.year}, Accent: ${accentColor}
+
+Return ONLY raw JSON (no markdown):
+{"svg":"...","description":"..."}
+
+SVG: viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg"
+- Very dark background, aged parchment tones, gold accents
+- Use ${accentColor} as primary accent
+- 3-5 depth layers: bg gradient, symbolic shapes, ornamental border, title text, author text
+- Symbolic motifs tied to the book's themes (geometry, astronomy, nature, architecture)
+- Elegant corner ornaments and decorative borders
+- Title + author typeset beautifully as SVG text
+- Gradients, shadows, layered shapes for visual richness
+- NO external resources — only SVG primitives + defs
+- Vintage collector's edition aesthetic
+
+Description: Russian, poetic, 2-3 sentences, atmospheric.`;
+
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2500,messages:[{role:'user',content:prompt}]})
+  });
+  if(!res.ok)throw new Error('API '+res.status);
+  const data=await res.json();
+  const raw=data.content?.find(c=>c.type==='text')?.text||'';
+  const s=raw.indexOf('{'),e=raw.lastIndexOf('}');
+  if(s===-1)throw new Error('no JSON');
+  return JSON.parse(raw.slice(s,e+1));
+}
+
+function fallbackSVG(b){
+  const c=(CATEGORIES[b.category]||CATEGORIES['Классика']).color;
+  const t=esc(b.title.length>20?b.title.slice(0,18)+'…':b.title);
+  const a=esc(b.author.length>22?b.author.slice(0,20)+'…':b.author);
+  const uid='f'+b.id;
+  return `<svg viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="bg${uid}" x1="0" y1="0" x2=".5" y2="1"><stop offset="0%" stop-color="#171008"/><stop offset="100%" stop-color="#0a0704"/></linearGradient><linearGradient id="gl${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c}" stop-opacity=".28"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+<rect width="200" height="300" fill="url(#bg${uid})"/><rect width="200" height="300" fill="url(#gl${uid})"/>
+<rect x="8" y="8" width="184" height="284" fill="none" stroke="${c}" stroke-width=".8" opacity=".35"/>
+<rect x="13" y="13" width="174" height="274" fill="none" stroke="${c}" stroke-width=".4" opacity=".18"/>
+<line x1="8" y1="55" x2="192" y2="55" stroke="${c}" stroke-width=".5" opacity=".22"/>
+<line x1="8" y1="245" x2="192" y2="245" stroke="${c}" stroke-width=".5" opacity=".22"/>
+<circle cx="100" cy="148" r="52" fill="none" stroke="${c}" stroke-width=".8" opacity=".12"/>
+<circle cx="100" cy="148" r="36" fill="none" stroke="${c}" stroke-width=".5" opacity=".18"/>
+<circle cx="100" cy="148" r="18" fill="${c}" opacity=".06"/>
+<polygon points="100,108 107,128 130,128 112,141 119,162 100,150 81,162 88,141 70,128 93,128" fill="${c}" opacity=".14"/>
+<text x="100" y="36" text-anchor="middle" font-size="6" fill="${c}" opacity=".5" font-family="serif" letter-spacing="3">✦ ${esc((b.category||'').toUpperCase())} ✦</text>
+<text x="100" y="150" text-anchor="middle" font-size="13" fill="${c}" opacity=".9" font-family="serif" font-weight="bold">${t}</text>
+<text x="100" y="258" text-anchor="middle" font-size="8" fill="${c}" opacity=".85" font-family="serif">${a}</text>
+<text x="100" y="273" text-anchor="middle" font-size="5.5" fill="${c}" opacity=".35" font-family="monospace" letter-spacing="3">${b.year}</text>
+</svg>`;
+}
+
+async function loadBookAI(book){
+  if(book.cover&&book.desc){applyCover(book.id,book.cover);applyDesc(book.id,book.desc);return;}
+  try{
+    const r=await callAI(book);
+    book.cover=r.svg||fallbackSVG(book);
+    book.desc=r.description||'';
+  }catch(e){
+    console.warn('AI fail',book.title,e.message);
+    book.cover=fallbackSVG(book);book.desc='';
+  }
+  applyCover(book.id,book.cover);
+  applyDesc(book.id,book.desc);
+}
+
+function applyCover(id,svg){
+  const el=document.getElementById('cover-'+id);
+  if(el)el.innerHTML=svg+'<div class="cover-ai-badge">AI Cover</div>';
+}
+function applyDesc(id,text){
+  const el=document.getElementById('desc-'+id);
+  if(el)el.innerHTML=text?`<div class="book-desc">${esc(text)}</div>`:'';
+}
+
+/* ══════════════════════════════════════
+   SIDE PANEL
+══════════════════════════════════════ */
+function toggleSidePanel(){
+  const open=document.getElementById('side-panel').classList.contains('open');
+  open?closeSidePanel():openSidePanel();
+}
+function openSidePanel(){
+  document.getElementById('side-panel').classList.add('open');
+  document.getElementById('side-overlay').classList.add('open');
+  document.getElementById('hamburger').classList.add('open');
+}
+function closeSidePanel(){
+  document.getElementById('side-panel').classList.remove('open');
+  document.getElementById('side-overlay').classList.remove('open');
+  document.getElementById('hamburger').classList.remove('open');
+}
+function renderSidePanel(){
+  // nav active
+  ['all','available','borrowed','overdue'].forEach(f=>{
+    const el=document.getElementById('nav-'+f);
+    if(el)el.classList.toggle('active',currentFilter===f);
+  });
+  // side cats
+  const sc=document.getElementById('side-cats');
+  const counts={};books.forEach(b=>counts[b.category]=(counts[b.category]||0)+1);
+  sc.innerHTML=Object.keys(CATEGORIES).filter(c=>counts[c]).map(c=>`
+    <div class="nav-item ${currentCategory===c?'active':''}" onclick="setCategoryFilter('${c}');closeSidePanel()">
+      <span class="ni-icon">${CAT_ICONS[c]||'📚'}</span>
+      <span class="ni-label">${c}</span>
+      <span class="ni-count">${counts[c]}</span>
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════
+   RENDER
+══════════════════════════════════════ */
+function setFilter(f){
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  const btn=document.getElementById('filter-'+f);
+  if(btn)btn.classList.add('active');
+  renderBooks();
+}
+function setCategoryFilter(cat){currentCategory=cat;renderCategories();renderBooks();}
+
+function renderCategories(){
+  const bar=document.getElementById('categories-bar');
+  const counts={};books.forEach(b=>counts[b.category]=(counts[b.category]||0)+1);
+  bar.innerHTML=`<div class="cat-tag ${currentCategory==='all'?'active':''}" onclick="setCategoryFilter('all')"><span class="dot" style="background:#888"></span>Все жанры</div>`+
+    Object.keys(CATEGORIES).map(c=>counts[c]?`<div class="cat-tag ${currentCategory===c?'active':''}" onclick="setCategoryFilter('${c}')"><span class="dot" style="background:${CATEGORIES[c].color}"></span>${c} <span style="opacity:.45">(${counts[c]})</span></div>`:'').join('');
+}
+
+function updateStats(){
+  const total=books.length, avail=books.filter(b=>b.status==='available').length;
+  const borrow=books.filter(b=>b.status==='borrowed').length;
+  const over=books.filter(isOverdue);
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-avail').textContent=avail;
+  document.getElementById('stat-borrowed').textContent=borrow;
+  document.getElementById('stat-overdue').textContent=over.length;
+  // sidebar counts
+  document.getElementById('nc-total').textContent=total;
+  document.getElementById('nc-avail').textContent=avail;
+  document.getElementById('nc-borrow').textContent=borrow;
+  document.getElementById('nc-overdue').textContent=over.length;
+
+  const banner=document.getElementById('overdue-banner');
+  if(over.length){banner.style.display='block';document.getElementById('overdue-count').textContent=over.length;document.getElementById('total-fine-display').textContent='Штраф: '+over.reduce((s,b)=>s+calcFine(b.dueDate),0)+' ₽';}
+  else banner.style.display='none';
+}
+
+async function renderBooks(){
+  const search=document.getElementById('search-input').value.toLowerCase();
+  const filtered=books.filter(b=>{
+    const ms=!search||b.title.toLowerCase().includes(search)||b.author.toLowerCase().includes(search)||b.category.toLowerCase().includes(search);
+    const mf=currentFilter==='all'||(currentFilter==='available'&&b.status==='available')||(currentFilter==='borrowed'&&b.status==='borrowed'&&!isOverdue(b))||(currentFilter==='overdue'&&isOverdue(b));
+    const mc=currentCategory==='all'||b.category===currentCategory;
+    return ms&&mf&&mc;
+  });
+  updateStats();renderCategories();renderSidePanel();
+
+  const labels={all:'Весь фонд',available:'Доступные тома',borrowed:'Выданные книги',overdue:'Просроченные возвраты'};
+  document.getElementById('section-label').textContent=`${labels[currentFilter]} · ${filtered.length} ${declBook(filtered.length)}`;
+
+  const grid=document.getElementById('books-grid');
+  if(!filtered.length){grid.innerHTML=`<div class="empty-state"><span class="icon">📜</span><p>Книги не найдены</p></div>`;return;}
+
+  // pre-fetch review stats
+  const rvData={};
+  await Promise.all(filtered.map(async b=>{
+    const rv=await loadReviewStars(b.id);
+    rvData[b.id]=rv;
+  }));
+
+  grid.innerHTML=filtered.map((b,i)=>{
+    const cat=CATEGORIES[b.category]||CATEGORIES['Классика'];
+    const over=isOverdue(b);
+    const fine=calcFine(b.dueDate);
+    const sc=b.status==='available'?'status-available':(over?'status-overdue':'status-borrowed');
+    const st=b.status==='available'?'Доступна':(over?'Просрочена':'Выдана');
+    const rv=rvData[b.id]||{avg:0,count:0};
+
+    const coverHtml=b.cover?b.cover+'<div class="cover-ai-badge">AI Cover</div>':`<div class="cover-placeholder"><div class="cover-spinner"></div><span>AI рисует…</span></div>`;
+    const descHtml=b.desc?`<div class="book-desc">${esc(b.desc)}</div>`:`<div class="desc-loading">✦ аннотация создаётся…</div>`;
+    const dueInfo=b.dueDate?`<span class="due-date">${over?'⚠ ':''}${formatDate(b.dueDate)}</span>`:'';
+    const fineInfo=fine>0?`<span class="fine-badge">+${fine} ₽</span>`:'';
+    const reader=b.reader?`<div class="reader-line">— ${esc(b.reader)}</div>`:'';
+    const starsHtml=`<div class="book-stars">${renderStars(rv.avg)}<span class="book-review-count">${rv.count?rv.count+' отз.':''}</span></div>`;
+    const rvCountBadge=rv.count?`<div class="cover-review-count">✍ ${rv.count}</div>`:'';
+
+    const actions=b.status==='available'
+      ?`<button class="act-btn primary" onclick="event.stopPropagation();borrowBook(${b.id})">Выдать</button><button class="act-btn" onclick="event.stopPropagation();openEdit(${b.id})">Ред.</button><button class="act-btn danger" onclick="event.stopPropagation();deleteBook(${b.id})">✕</button>`
+      :`<button class="act-btn primary" onclick="event.stopPropagation();openReturn(${b.id})">Вернуть</button><button class="act-btn" onclick="event.stopPropagation();openEdit(${b.id})">Ред.</button>`;
+
+    return `<div class="book-card" style="animation-delay:${i*.04}s" onclick="openDetail(${b.id})">
+      <div class="book-cover" id="cover-${b.id}">${coverHtml}${rvCountBadge}</div>
+      <div class="book-spine" style="background:${cat.spine}"></div>
+      <div class="book-body">
+        <div class="book-category" style="color:${cat.color}">${esc(b.category)} · ${b.year}</div>
+        <div class="book-title">${esc(b.title)}</div>
+        <div class="book-author">${esc(b.author)}</div>
+        ${starsHtml}
+        <div id="desc-${b.id}">${descHtml}</div>
+        <div class="book-meta"><span class="status-badge ${sc}">${st}</span>${dueInfo}${fineInfo}</div>
+      </div>
+      ${reader}
+      <div class="book-actions">${actions}</div>
+    </div>`;
+  }).join('');
+
+  // AI covers staggered
+  filtered.filter(b=>!b.cover).forEach((b,i)=>setTimeout(()=>loadBookAI(b),i*450));
+
+  // invalidate review cache for fresh data
+  filtered.forEach(b=>delete reviewCache[b.id]);
+}
+
+/* ══════════════════════════════════════
+   DETAIL MODAL
+══════════════════════════════════════ */
+async function openDetail(id){
+  const b=books.find(x=>x.id===id);detailId=id;
+  reviewFormOpen=false;
+  document.getElementById('review-form-wrap').style.display='none';
+
+  document.getElementById('d-title').textContent=b.title;
+  document.getElementById('d-meta').textContent=b.author+' · '+b.category+' · '+b.year;
+
+  const covWrap=document.getElementById('d-cover');
+  covWrap.innerHTML=b.cover?b.cover:`<div class="cover-placeholder" style="height:200px;width:100%"><div class="cover-spinner"></div><span>Загрузка…</span></div>`;
+
+  const descWrap=document.getElementById('d-desc');
+  descWrap.innerHTML=b.desc?`<div class="detail-desc-box">${esc(b.desc)}</div>`:`<div class="detail-desc-box" style="opacity:.4;font-size:.9rem">Описание создаётся…</div>`;
+
+  if(!b.cover){
+    loadBookAI(b).then(()=>{
+      covWrap.innerHTML=b.cover||'';
+      descWrap.innerHTML=b.desc?`<div class="detail-desc-box">${esc(b.desc)}</div>`:'';
+    });
+  }
+
+  const ab=document.getElementById('d-action');
+  if(b.status==='available'){ab.textContent='Выдать книгу';ab.onclick=()=>{closeModal('detail-modal');borrowBook(id);};}
+  else{ab.textContent='Оформить возврат';ab.onclick=()=>{closeModal('detail-modal');openReturn(id);};}
+
+  document.getElementById('d-regen').onclick=async()=>{
+    b.cover=null;b.desc=null;
+    covWrap.innerHTML=`<div class="cover-placeholder" style="height:200px;width:100%"><div class="cover-spinner"></div><span>AI перерисовывает…</span></div>`;
+    descWrap.innerHTML=`<div class="detail-desc-box" style="opacity:.4;font-size:.9rem">Создаю описание…</div>`;
+    await loadBookAI(b);
+    covWrap.innerHTML=b.cover||'';
+    descWrap.innerHTML=b.desc?`<div class="detail-desc-box">${esc(b.desc)}</div>`:'';
+    applyCover(id,b.cover);applyDesc(id,b.desc);
+  };
+
+  await renderReviews(id);
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+/* ══════════════════════════════════════
+   CRUD
+══════════════════════════════════════ */
+function openAddModal(){editingId=null;document.getElementById('modal-title-text').textContent='Новый том';['f-title','f-author','f-reader'].forEach(id=>document.getElementById(id).value='');document.getElementById('f-year').value='';document.getElementById('f-category').value='Классика';document.getElementById('f-duedate').value='';document.getElementById('add-modal').classList.add('open');}
+function openEdit(id){const b=books.find(x=>x.id===id);editingId=id;document.getElementById('modal-title-text').textContent='Редактировать';document.getElementById('f-title').value=b.title;document.getElementById('f-author').value=b.author;document.getElementById('f-category').value=b.category;document.getElementById('f-year').value=b.year;document.getElementById('f-reader').value=b.reader||'';document.getElementById('f-duedate').value=b.dueDate||'';document.getElementById('add-modal').classList.add('open');}
+function saveBook(){
+  const title=document.getElementById('f-title').value.trim(), author=document.getElementById('f-author').value.trim();
+  if(!title||!author){showToast('Ошибка','Заполните название и автора',true);return;}
+  const reader=document.getElementById('f-reader').value.trim(), dueDate=document.getElementById('f-duedate').value||null;
+  if(editingId){
+    const b=books.find(x=>x.id===editingId);
+    const regen=b.title!==title||b.author!==author||b.category!==document.getElementById('f-category').value;
+    b.title=title;b.author=author;b.category=document.getElementById('f-category').value;b.year=parseInt(document.getElementById('f-year').value)||b.year;b.reader=reader||null;b.dueDate=dueDate;b.status=reader?'borrowed':'available';
+    if(regen){b.cover=null;b.desc=null;}
+    showToast('Сохранено',`«${title}» обновлена`);
+  } else {
+    books.push({id:nextId++,title,author,category:document.getElementById('f-category').value,year:parseInt(document.getElementById('f-year').value)||new Date().getFullYear(),status:reader?'borrowed':'available',reader:reader||null,dueDate,cover:null,desc:null});
+    showToast('Добавлено',`«${title}» — AI создаёт обложку`);
+  }
+  closeModal('add-modal');renderBooks();
+}
+function borrowBook(id){const b=books.find(x=>x.id===id);editingId=id;document.getElementById('modal-title-text').textContent='Выдать книгу';document.getElementById('f-title').value=b.title;document.getElementById('f-author').value=b.author;document.getElementById('f-category').value=b.category;document.getElementById('f-year').value=b.year;document.getElementById('f-reader').value='';document.getElementById('f-duedate').value=daysFromNow(BORROW_DAYS);document.getElementById('add-modal').classList.add('open');setTimeout(()=>document.getElementById('f-reader').focus(),300);}
+function openReturn(id){const b=books.find(x=>x.id===id);returningId=id;const fine=calcFine(b.dueDate);document.getElementById('return-book-info').innerHTML=`«${esc(b.title)}» · ${esc(b.author)}<br><em>Читатель: ${esc(b.reader)}</em><br>Срок возврата: ${formatDate(b.dueDate)}`;const fd=document.getElementById('fine-details');if(fine>0){const days=Math.floor((new Date()-new Date(b.dueDate))/86400000);fd.style.display='block';fd.innerHTML=`Просрочено: ${days} ${days===1?'день':'дней'}<br>Штраф: <span class="fine-amount">${fine} ₽</span><br><small style="opacity:.7">(${FINE_PER_DAY} ₽ × ${days} дней)</small>`;}else fd.style.display='none';document.getElementById('return-modal').classList.add('open');}
+function confirmReturn(){const b=books.find(x=>x.id===returningId);const fine=calcFine(b.dueDate);b.status='available';b.reader=null;b.dueDate=null;closeModal('return-modal');showToast('Книга возвращена',`«${b.title}» · ${fine>0?'Штраф: '+fine+' ₽':'Возврат в срок'}`);renderBooks();}
+function deleteBook(id){const b=books.find(x=>x.id===id);books=books.filter(x=>x.id!==id);showToast('Удалено',`«${b.title}» исключена из фонда`);renderBooks();}
+
+/* ══════════════════════════════════════
+   HELPERS
+══════════════════════════════════════ */
+function daysFromNow(d){const x=new Date();x.setDate(x.getDate()+d);return x.toISOString().split('T')[0];}
+function calcFine(d){if(!d)return 0;const diff=Math.floor((new Date()-new Date(d))/86400000);return diff>0?diff*FINE_PER_DAY:0;}
+function isOverdue(b){return b.status==='borrowed'&&b.dueDate&&new Date(b.dueDate)<new Date();}
+function formatDate(s){if(!s)return'—';return new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});}
+function declBook(n){if(n%10===1&&n%100!==11)return'том';if([2,3,4].includes(n%10)&&![12,13,14].includes(n%100))return'тома';return'томов';}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function showToast(title,msg,err){const t=document.getElementById('toast');document.getElementById('toast-title').textContent=title;document.getElementById('toast-msg').textContent=msg;t.style.borderColor=err?'rgba(224,82,82,.5)':'rgba(201,162,39,.5)';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3400);}
+
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// INIT
+renderAuthUI();
+renderBooks();
+</script>
+</body>
+</html>

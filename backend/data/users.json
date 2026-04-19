@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "alias": "admin",
+    "passwordHash": "$2a$10$G.k2pikS6OKxKPtGqzuh4u5bWe9i2V8.Q.2HJG.RRTAler/Z7Oy9q",
+    "role": "admin"
+  },
+  {
+    "id": 2,
+    "alias": "enen",
+    "passwordHash": "$2a$10$1kIa96O.ifT0FzYPeDQnO./9/OL6pBFKRwOfamyGMVySiUrEtbefa",
+    "role": "reader"
+  }
+]

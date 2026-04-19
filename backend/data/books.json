@@ -1,0 +1,240 @@
+[
+  {
+    "coverUrl": null,
+    "reviews": [],
+    "history": [],
+    "id": 1,
+    "title": "Мастер и Маргарита",
+    "author": "Михаил Булгаков",
+    "category": "Классика",
+    "year": 1967,
+    "status": "available",
+    "reader": null,
+    "dueDate": null
+  },
+  {
+    "coverUrl": null,
+    "reviews": [],
+    "history": [],
+    "id": 2,
+    "title": "Преступление и наказание",
+    "author": "Фёдор Достоевский",
+    "category": "Классика",
+    "year": 1866,
+    "status": "available",
+    "reader": null,
+    "dueDate": null
+  },
+  {
+    "coverUrl": null,
+    "reviews": [],
+    "history": [],
+    "id": 3,
+    "title": "Дюна",
+    "author": "Фрэнк Герберт",
+    "category": "Фантастика",
+    "year": 1965,
+    "status": "available",
+    "reader": null,
+    "dueDate": null
+  },
+  {
+    "coverUrl": null,
+    "reviews": [],
+    "history": [],
+    "id": 4,
+    "title": "Собака Баскервилей",
+    "author": "Артур Конан Дойл",
+    "category": "Детектив",
+    "year": 1902,
+    "status": "available",
+    "reader": null,
+    "dueDate": null
+  },
+  {
+    "coverUrl": null,
+    "reviews": [],
+    "history": [],
+    "id": 5,
+    "title": "Война и мир",
+    "author": "Лев Толстой",
+    "category": "История",
+    "year": 1869,
+    "status": "available",
+    "reader": null,
+    "dueDate": null
+  },
+  {
+    "coverUrl": null,
+    "reviews": [
+      {
+        "id": 1,
+        "userId": 1,
+        "userAlias": "admin",
+        "rating": 5,
+        "text": "dgfbsdfdfvdbf",
+        "createdAt": "2026-03-18T09:08:14.965Z"
+      }
+    ],
+    "history": [
+      {
+        "when": "2026-03-18T09:08:14.965Z",
+        "user": "admin",
+        "action": "review",
+        "note": "Добавлен отзыв"
+      }
+    ],
+    "id": 6,
+    "title": "Братья Карамазовы",
+    "author": "Фёдор Достоевский",
+    "category": "Философия",
+    "year": 1880,
+    "status": "available",
+    "reader": null,
+    "dueDate": null
+  },
+  {
+    "coverUrl": null,
+    "reviews": [
+      {
+        "id": 2,
+        "userId": 1,
+        "userAlias": "admin",
+        "rating": 5,
+        "text": "egerzrxcivoh\ncfyrjdty\nudtykgluib",
+        "createdAt": "2026-03-18T09:08:54.496Z"
+      },
+      {
+        "id": 1,
+        "userId": 1,
+        "userAlias": "admin",
+        "rating": 5,
+        "text": "dgfbsfevawef",
+        "createdAt": "2026-03-18T09:08:34.222Z"
+      }
+    ],
+    "history": [
+      {
+        "when": "2026-03-18T09:08:54.496Z",
+        "user": "admin",
+        "action": "review",
+        "note": "Добавлен отзыв"
+      },
+      {
+        "when": "2026-03-18T09:08:34.222Z",
+        "user": "admin",
+        "action": "review",
+        "note": "Добавлен отзыв"
+      }
+    ],
+    "id": 7,
+    "title": "Евгений Онегин",
+    "author": "Александр Пушкин",
+    "category": "Поэзия",
+    "year": 1833,
+    "status": "available",
+    "reader": null,
+    "dueDate": null
+  },
+  {
+    "coverUrl": null,
+    "reviews": [],
+    "history": [
+      {
+        "when": "2026-04-19T21:41:15.687Z",
+        "action": "auto-overdue",
+        "note": "Статус обновлён автоматически по просрочке"
+      }
+    ],
+    "id": 8,
+    "title": "Краткая история времени",
+    "author": "Стивен Хокинг",
+    "category": "Наука",
+    "year": 1988,
+    "status": "overdue",
+    "reader": "Дмитрий Сидоров",
+    "dueDate": "2026-03-25"
+  },
+  {
+    "coverUrl": null,
+    "reviews": [],
+    "history": [],
+    "id": 9,
+    "title": "Граф Монте-Кристо",
+    "author": "Александр Дюма",
+    "category": "Классика",
+    "year": 1844,
+    "status": "available",
+    "reader": null,
+    "dueDate": null
+  },
+  {
+    "coverUrl": null,
+    "reviews": [],
+    "history": [
+      {
+        "when": "2026-04-19T21:41:15.687Z",
+        "action": "auto-overdue",
+        "note": "Статус обновлён автоматически по просрочке"
+      }
+    ],
+    "id": 10,
+    "title": "Незнакомка",
+    "author": "Эрик Шмитт",
+    "category": "Мистика",
+    "year": 2001,
+    "status": "overdue",
+    "reader": "Елена Новикова",
+    "dueDate": "2026-03-20"
+  },
+  {
+    "coverUrl": null,
+    "reviews": [],
+    "history": [
+      {
+        "when": "2026-04-19T21:42:58.396Z",
+        "user": "admin",
+        "action": "update",
+        "note": "Изменены поля: status, reader, dueDate"
+      },
+      {
+        "when": "2026-04-19T21:42:43.115Z",
+        "user": "admin",
+        "action": "update",
+        "note": "Изменены поля: status, reader, dueDate"
+      },
+      {
+        "when": "2026-03-18T09:08:03.629Z",
+        "user": "admin",
+        "action": "update",
+        "note": "Изменены поля: status, reader, dueDate"
+      },
+      {
+        "when": "2026-04-19T21:41:15.687Z",
+        "action": "auto-overdue",
+        "note": "Статус обновлён автоматически по просрочке"
+      }
+    ],
+    "id": 11,
+    "title": "Автостопом по галактике",
+    "author": "Дуглас Адамс",
+    "category": "Фантастика",
+    "year": 1979,
+    "status": "borrowed",
+    "reader": "Читатель",
+    "dueDate": "2026-05-03"
+  },
+  {
+    "coverUrl": null,
+    "reviews": [],
+    "history": [],
+    "id": 12,
+    "title": "Леонардо да Винчи",
+    "author": "Уолтер Айзексон",
+    "category": "Биография",
+    "year": 2017,
+    "status": "available",
+    "reader": null,
+    "dueDate": null
+  }
+]
